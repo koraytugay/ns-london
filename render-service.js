@@ -529,20 +529,19 @@ class RenderService {
     }
 
     getTouristScore() {
+        // Score is the first circle that is NOT crossed off yet.
+        // If every circle is crossed, the last (highest) value counts.
         let currentScore = 0;
         const row = document.getElementById('touristScoreRow');
         if (!row) return currentScore;
-        
+
         const nodes = row.querySelectorAll('.tourist-score-node');
-        nodes.forEach(node => {
+        for (const node of nodes) {
             const circle = node.querySelector('circle');
-            if (circle && circle.getAttribute('fill') !== '#fff') {
-                const text = node.querySelector('text');
-                if (text) {
-                    currentScore = parseInt(text.textContent, 10) || 0;
-                }
-            }
-        });
+            const text = node.querySelector('text');
+            currentScore = parseInt(text && text.textContent, 10) || 0;
+            if (circle && circle.getAttribute('fill') === '#fff') break;
+        }
         return currentScore;
     }
 
