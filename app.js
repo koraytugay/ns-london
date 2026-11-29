@@ -1,7 +1,7 @@
 /**
  * Main Turn Logic with Future-Proofing
  */
-function takeTurn(gameState, card, ALLOWED_PATHS, NODES, isBranch, depth, deck, globalBlocked, globalVisited, lineIndex) {
+function takeTurn(gameState, card, ALLOWED_PATHS, NODES, isBranch, depth, deck, globalBlocked, globalVisited, futureStarts) {
   const nodeMap = new Map(NODES.map(n => [n.id, n]));
   const currentLineBlocked = getBlockedPathIds(gameState.pathsTaken, ALLOWED_PATHS);
   const allBlocked = new Set([...globalBlocked, ...currentLineBlocked]);
@@ -23,7 +23,7 @@ function takeTurn(gameState, card, ALLOWED_PATHS, NODES, isBranch, depth, deck, 
 
     // Use deeper search (passed depth parameter)
     const score = (depth > 0)
-        ? evaluatePotential(simState, depth, ALLOWED_PATHS, NODES, nodeMap, [...deck], allBlocked, globalVisited, lineIndex)
+        ? evaluatePotential(simState, depth, ALLOWED_PATHS, NODES, nodeMap, [...deck], allBlocked, globalVisited, futureStarts)
         : calculateLineScore(simState, ALLOWED_PATHS, nodeMap);
 
     if (score > highestScore) {
@@ -37,7 +37,7 @@ function takeTurn(gameState, card, ALLOWED_PATHS, NODES, isBranch, depth, deck, 
 /**
  * Advanced Evaluator: Scaling Heuristics & Future Blocking
  */
-function evaluatePotential(state, depth, ALLOWED_PATHS, NODES, nodeMap, remainingDeck, allBlocked, globalVisited, lineIndex) {
+function evaluatePotential(state, depth, ALLOWED_PATHS, NODES, nodeMap, remainingDeck, allBlocked, globalVisited, futureStarts) {
   if (depth === 0 || remainingDeck.length === 0) return calculateLineScore(state, ALLOWED_PATHS, nodeMap);
 
   const currentCard = remainingDeck[0];
@@ -55,10 +55,9 @@ function evaluatePotential(state, depth, ALLOWED_PATHS, NODES, nodeMap, remainin
   const anchors = isNextBranch ? state.visitedNodesIds : state.edgeNodesIds;
   const futureMoves = getLegalMoves(anchors, state.visitedNodesIds, state.pathsTaken, allBlocked, effectiveCard, ALLOWED_PATHS, nodeMap);
 
-  if (futureMoves.length === 0) return evaluatePotential(state, depth - 1, ALLOWED_PATHS, NODES, nodeMap, deckToPass, allBlocked, globalVisited, lineIndex);
+  if (futureMoves.length === 0) return evaluatePotential(state, depth - 1, ALLOWED_PATHS, NODES, nodeMap, deckToPass, allBlocked, globalVisited, futureStarts);
 
-  // FUTURE START PROTECTION: Don't block future lines (Nodes 13, 22, 38)
-  const futureStarts = [13, 22, 38].slice(lineIndex);
+  // FUTURE START PROTECTION: don't block the start stations of this player's later lines (futureStarts)
 
   // Calculate zone growth potential
   const zoneCounts = {};
@@ -129,7 +128,7 @@ function evaluatePotential(state, depth, ALLOWED_PATHS, NODES, nodeMap, remainin
 
   let maxFuture = -Infinity;
   for (const item of prioritized) {
-    const score = evaluatePotential(applyMove(state, item.move, isNextBranch), depth - 1, ALLOWED_PATHS, NODES, nodeMap, deckToPass, allBlocked, globalVisited, lineIndex);
+    const score = evaluatePotential(applyMove(state, item.move, isNextBranch), depth - 1, ALLOWED_PATHS, NODES, nodeMap, deckToPass, allBlocked, globalVisited, futureStarts);
     if (score > maxFuture) maxFuture = score;
   }
   return maxFuture;
