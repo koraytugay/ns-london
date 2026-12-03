@@ -78,7 +78,7 @@
       this.lineDone = false;
       this.globalPaths = [];     // every path drawn on this board (all lines)
       this.globalVisited = [];   // one entry per line that visited a station
-      this.drawn = [];           // [{ id, color }]
+      this.drawn = [];           // [{ id, color, from, to }]
       this.results = [];         // finished lines
       this.tourist = [];         // colours crossed off on the tourist track
       this.preview = null;
@@ -135,6 +135,8 @@
     commit(pathId, isBranch) {
       const p = PATH_MAP.get(pathId);
       const next = applyMove(this.cur, p, isBranch);
+      // paths are stored in either direction: draw outwards from the end already on the line
+      const [from, to] = this.cur.visitedNodesIds.includes(p.start) ? [p.start, p.end] : [p.end, p.start];
       next.visitedNodesIds.filter(id => !this.cur.visitedNodesIds.includes(id)).forEach(id => {
         this.globalVisited.push(id);
         if (NODE_MAP.get(id).type === 'tourist-site' && this.tourist.length < TOURIST_SCORES.length) {
@@ -142,7 +144,7 @@
         }
       });
       this.globalPaths.push(pathId);
-      this.drawn.push({ id: pathId, color: this.line.color });
+      this.drawn.push({ id: pathId, color: this.line.color, from, to });
       this.cur = next;
       this.preview = null;
       this.clearHints();
@@ -297,8 +299,7 @@
       let pending = Promise.resolve();
 
       this.drawn.forEach(d => {
-        const p = PATH_MAP.get(d.id);
-        const a = nodePos(p.start), b = nodePos(p.end);
+        const a = nodePos(d.from), b = nodePos(d.to);
         const line = svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: d.color, class: 'track' }, paths);
         if (d.id === animateId) {
           const len = Math.hypot(b.x - a.x, b.y - a.y);
