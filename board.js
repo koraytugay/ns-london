@@ -14,11 +14,9 @@
     purple: { key: 'purple', label: 'Purple', color: 'rgb(110, 60, 140)', start: 22 },
     green:  { key: 'green',  label: 'Green',  color: 'rgb(70, 170, 70)',  start: 38 },
   };
-  // Like four coloured pencils passed around the table: the same cycle, offset by one seat.
-  const ORDERS = {
-    cpu:   ['pink', 'green', 'purple', 'blue'],
-    human: ['green', 'purple', 'blue', 'pink'],
-  };
+  // Four coloured pencils passed around the table: everyone follows this cycle from their own seat.
+  const CYCLE = ['pink', 'green', 'purple', 'blue'];
+  const orderFrom = (seat) => CYCLE.map((_, i) => CYCLE[(seat + i) % CYCLE.length]);
   const TOURIST_SCORES = [0, 1, 2, 4, 6, 8, 11, 14, 17, 21, 25];
   const START_COLORS = Object.fromEntries(Object.values(LINES).map(l => [l.start, l.color]));
 
@@ -66,7 +64,7 @@
     constructor(root, { owner, title, subtitle }) {
       this.root = root;
       this.owner = owner;
-      this.order = ORDERS[owner];
+      this.order = orderFrom(0);
       this.title = title;
       this.subtitle = subtitle;
       this.build();
@@ -74,7 +72,8 @@
     }
 
     // ---------- state ----------
-    reset() {
+    reset(order = this.order) {
+      this.order = order;
       this.lineIdx = 0;
       this.lineDone = false;
       this.globalPaths = [];     // every path drawn on this board (all lines)
@@ -400,5 +399,5 @@
     }
   }
 
-  window.NSL = { Board, LINES, ORDERS, lineStats };
+  window.NSL = { Board, LINES, orderFrom, lineStats };
 })();

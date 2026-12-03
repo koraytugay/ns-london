@@ -4,7 +4,7 @@
  * A line ends when the 5th pink Underground card has been played. Four lines per game.
  */
 (() => {
-  const { Board, LINES } = window.NSL;
+  const { Board, LINES, orderFrom } = window.NSL;
   const $ = (id) => document.getElementById(id);
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -51,7 +51,8 @@
   }
 
   function newGame() {
-    human.reset(); cpu.reset();
+    const seat = Math.floor(Math.random() * 4);   // your starting pencil; the computer sits one seat behind
+    human.reset(orderFrom(seat)); cpu.reset(orderFrom(seat + 3));
     human.setWinner(false); cpu.setWinner(false);
     round = 0;
     startRound();
