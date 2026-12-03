@@ -12,7 +12,6 @@
   const cpu = new Board($('cpuPanel'), { owner: 'cpu', title: 'Computer' });
 
   const SHAPE_NAMES = { square: 'square', circle: 'circle', triangle: 'triangle', pentagon: 'pentagon', wild: 'any shape' };
-  const SHAPE_GLYPH = { square: '■', circle: '●', triangle: '▲', pentagon: '⬟', wild: '？' };
 
   let deck = [], drawn = 0, pink = 0, round = 0;
   let history = [], shown = [], isBranch = false;
@@ -80,7 +79,7 @@
     } else {
       phase = 'pick';
       fromNode = null; pendingTo = null; pendingSources = []; warnMsg = '';
-      human.setMarks(isBranch ? [] : human.cur.edgeNodesIds, null);
+      human.setMarks(pickEnds(), null);
     }
     render(true);
     cpuTurn = playComputer(cpu.aiInput(card.shape, isBranch, deck.slice(drawn), pink), isBranch);
@@ -112,6 +111,8 @@
 
   const targetOf = (m) => human.cur.visitedNodesIds.includes(m.start) ? m.end : m.start;
   const sourceOf = (m) => human.cur.visitedNodesIds.includes(m.start) ? m.start : m.end;
+
+  // The ends of your line get a ring. A Railroad Switch can start anywhere, so it shows none.
   const pickEnds = () => (isBranch ? [] : human.cur.edgeNodesIds);
 
   function clearPick() {
@@ -225,17 +226,15 @@
   // ---------- UI ----------
   function statusFor() {
     const card = shown[shown.length - 1];
-    const glyph = card ? SHAPE_GLYPH[card.shape] : '';
     switch (phase) {
       case 'idle': return round === 0 && !history.length ? 'Get ready. You and the computer draw the same cards on your own maps.' : 'Next line starting…';
       case 'pick': {
-        const what = card.shape === 'wild' ? 'to <strong>any station</strong>' : `to a <strong>${SHAPE_NAMES[card.shape]} ${glyph}</strong> station`;
-        const target = what.replace('to ', '');
+        const target = card.shape === 'wild' ? '<strong>any station</strong>' : `a <strong>${SHAPE_NAMES[card.shape]}</strong> station`;
         const msg = pendingTo != null
-          ? 'Two of your line ends can reach that station. <strong>Which one do you start from?</strong> Tap it.'
+          ? '<strong>Which end do you start from?</strong> Tap it.'
           : fromNode != null
-            ? `Now tap the station you go <strong>TO</strong>: ${target}. (Tap the start again to cancel.)`
-            : `${isBranch ? 'Railroad Switch! ' : ''}Tap the station you want to <strong>reach</strong>: ${target}. Or pass the turn.`;
+            ? `Now tap ${target} to go to.`
+            : `${isBranch ? 'Railroad Switch! ' : ''}Tap ${target}.`;
         return msg + (warnMsg ? `<span class="warn">${warnMsg}</span>` : '');
       }
       case 'nomove': return 'No legal route for you this turn. Skipping…';
@@ -257,6 +256,23 @@
     }
   }
 
+  // Revealed cards in the order they came, and which cards remain (never their order).
+  function renderTrays() {
+    const seen = [...history, ...shown];
+    $('history').innerHTML = Array.from({ length: deck.length }, (_, i) =>
+      seen[i] ? cardHtml(seen[i], i >= history.length ? 'small now' : 'small') : '<div class="slot"></div>').join('');
+
+    const tile = (shape, bg) => {
+      const gone = seen.some(c => c.shape === shape && c.bg === bg);
+      const art = shape === 'wild' ? 'joker' : shape === 'branch' ? 'switch' : shape;
+      const kind = shape === 'branch' ? 'switch' : bg === 'pink-bg' ? 'underground' : 'street';
+      const name = `${kind} ${art}${gone ? ', already revealed' : ', still in the deck'}`;
+      return `<span class="tile ${kind}${gone ? ' gone' : ''}" role="img" aria-label="${name}" title="${name}">${NSLArt.station(art)}</span>`;
+    };
+    const row = (label, bg) => `<b>${label}</b>${['square', 'circle', 'triangle', 'pentagon', 'wild'].map(s => tile(s, bg)).join('')}`;
+    $('remaining').innerHTML = `${row('Underground', 'pink-bg')}${tile('branch', 'branch-bg')}${row('Street', 'lightblue-bg')}`;
+  }
+
   function render(dealt = false) {
     $('roundLabel').textContent = `Line ${round + 1} of 4`;
     const h = LINES[human.order[Math.min(round, 3)]], c = LINES[cpu.order[Math.min(round, 3)]];
@@ -264,18 +280,15 @@
       `<span class="chip" style="--c:${h.color}"><i></i>You · ${h.label}</span><span class="chip" style="--c:${c.color}"><i></i>Computer · ${c.label}</span>`;
     $('pips').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="pip${i < pink ? ' on' : ''}"></span>`).join('');
     $('pipsLabel').textContent = `Underground ${Math.min(pink, 5)}/5`;
-    $('cardsLeft').textContent = `${deck.length - drawn} cards left`;
+    $('cardsLeft').textContent = `· ${deck.length - drawn}`;
 
     const cardsEl = $('current');
-    if (phase === 'roundEnd' || phase === 'gameEnd') {
-      cardsEl.innerHTML = '';
-    } else if (shown.length) {
-      cardsEl.innerHTML = shown.map((c, i) => cardHtml(c, dealt ? `dealt d${i}` : '')).join('');
+    if (phase === 'roundEnd' || phase === 'gameEnd' || !shown.length) {
+      cardsEl.innerHTML = `<div class="card back">${NSLArt.BACK}</div>`;
     } else {
-      cardsEl.innerHTML = `<div class="card back">${NSLArt.ROUNDEL}</div>`;
+      cardsEl.innerHTML = shown.map((c, i) => cardHtml(c, dealt ? `dealt d${i}` : '')).join('');
     }
-    $('history').innerHTML = history.map(c => cardHtml(c, 'small')).join('');
-    $('history').scrollLeft = 1e5;
+    renderTrays();
 
     $('status').innerHTML = statusFor();
     $('status').classList.toggle('thinking', phase === 'cpu');

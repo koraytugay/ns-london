@@ -4,15 +4,15 @@
  */
 (() => {
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const SPACING = 60, OFFSET = 30, DOT_R = 3, SHAPE = 12, MAP_SIZE = 10;
-  const NAVY = '#1b1750';
+  const SPACING = 60, OFFSET = 30, STATION_R = 16, MAP_SIZE = 10;
+  const NAVY = '#1f1a4a';
 
   // The four lines. The pad always shows lines in the order the player drew them.
   const LINES = {
-    pink:   { key: 'pink',   label: 'Pink',   color: 'rgb(210, 50, 110)', start: 35 },
-    blue:   { key: 'blue',   label: 'Blue',   color: 'rgb(40, 150, 210)', start: 13 },
-    purple: { key: 'purple', label: 'Purple', color: 'rgb(110, 60, 140)', start: 22 },
-    green:  { key: 'green',  label: 'Green',  color: 'rgb(70, 170, 70)',  start: 38 },
+    pink:   { key: 'pink',   label: 'Pink',   color: '#e8174f', start: 35 },
+    blue:   { key: 'blue',   label: 'Blue',   color: '#14a0e6', start: 13 },
+    purple: { key: 'purple', label: 'Purple', color: '#3d1d6e', start: 22 },
+    green:  { key: 'green',  label: 'Green',  color: '#0a8f4a',  start: 38 },
   };
   // Four coloured pencils passed around the table: everyone follows this cycle from their own seat.
   const CYCLE = ['pink', 'green', 'purple', 'blue'];
@@ -31,19 +31,6 @@
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(e);
     return e;
-  }
-
-  function sunPolys(cx, cy, r, n = 16, size = 5) {
-    let out = '';
-    for (let i = 0; i < n; i++) {
-      const a = (Math.PI * 2 * i) / n;
-      const bx = cx + Math.cos(a) * r, by = cy + Math.sin(a) * r;
-      const tip = `${bx + Math.cos(a) * size},${by + Math.sin(a) * size}`;
-      const p1 = `${bx + Math.cos(a + Math.PI / 2) * size * 0.4},${by + Math.sin(a + Math.PI / 2) * size * 0.4}`;
-      const p2 = `${bx + Math.cos(a - Math.PI / 2) * size * 0.4},${by + Math.sin(a - Math.PI / 2) * size * 0.4}`;
-      out += `<polygon points="${tip} ${p1} ${p2}" fill="${NAVY}"/>`;
-    }
-    return out;
   }
 
   function lineStats(state) {
@@ -204,18 +191,15 @@
     // ---------- DOM ----------
     build() {
       this.root.innerHTML = `
-        <header class="panel-head">
-          <div class="who"><h2>${this.title}</h2><p class="sub"></p></div>
-          <div class="total"><span class="total-label">Score</span><span class="total-num" data-total>0</span></div>
-        </header>
-        <div class="map-wrap"><svg class="map" viewBox="0 0 600 600" role="img" aria-label="${this.title} map"></svg></div>
+        <div class="map-wrap">${NSLScenery.banner(this.title)}<svg class="map" viewBox="0 0 600 600" role="img" aria-label="${this.title} map"></svg></div>
         <div class="pad" data-pad></div>`;
-      this.svg = this.root.querySelector('svg');
+      this.svg = this.root.querySelector('.map');
       this.padEl = this.root.querySelector('[data-pad]');
       this.totalEl = this.root.querySelector('[data-total]');
+      this.nameEl = this.root.querySelector('.sign-name');
 
       this.layers = {};
-      ['river', 'grid', 'guides', 'dashed', 'paths', 'nodes', 'hints'].forEach(n => {
+      ['ground', 'river', 'dashed', 'paths', 'nodes', 'hints'].forEach(n => {
         this.layers[n] = svgEl('g', { class: `layer-${n}` }, this.svg);
       });
       this.drawBoardBase();
@@ -223,32 +207,8 @@
 
     drawBoardBase() {
       const L = this.layers;
-      for (let x = 0; x < MAP_SIZE; x++) for (let y = 0; y < MAP_SIZE; y++) {
-        const p = pos({ x, y });
-        svgEl('circle', { cx: p.x, cy: p.y, r: DOT_R, class: 'grid-dot' }, L.grid);
-      }
-      // yellow guide lines (the zone borders)
-      const yl = (x1, y1, x2, y2, dx, dy) => {
-        const a = pos({ x: x1, y: y1 }), b = pos({ x: x2, y: y2 });
-        svgEl('line', { x1: a.x + dx, y1: a.y + dy, x2: b.x + dx, y2: b.y + dy, class: 'zone-line' }, L.guides);
-      };
-      yl(3, 0, 3, 9, -30, 0); yl(7, 0, 7, 9, -30, 0);
-      yl(0, 3, 9, 3, 0, 30); yl(0, 6, 9, 6, 0, -30);
-      [[0, 0, 30, -30], [9, 0, -30, -30], [0, 9, 30, 30], [9, 9, -30, 30]].forEach(([x, y, dx, dy]) => {
-        const p = pos({ x, y });
-        svgEl('line', { x1: p.x, y1: p.y + dy, x2: p.x + dx, y2: p.y + dy, class: 'zone-line' }, L.guides);
-        svgEl('line', { x1: p.x + dx, y1: p.y, x2: p.x + dx, y2: p.y + dy, class: 'zone-line' }, L.guides);
-      });
-      // the Thames
-      const s4 = pos({ x: 0, y: 6 });
-      const wy = s4.y - 30 + 60 + 2;
-      const n23 = nodePos(23);
-      const right = pos({ x: 9, y: 0 });
-      const pts = [
-        [s4.x, wy], [s4.x + 125, wy], [n23.x, n23.y + 30], [n23.x + 80, n23.y + 30],
-        [n23.x + 140, n23.y - 30], [right.x, n23.y - 30],
-      ].map(p => p.join(',')).join(' ');
-      svgEl('polyline', { points: pts, class: 'river' }, L.river);
+      NSLScenery.ground(L.ground);
+      NSLScenery.river(L.river);
 
       // possible routes
       const seen = new Set();
@@ -261,40 +221,30 @@
       });
 
       // stations
-      const r = SHAPE * 1.3;
       NODES.forEach(node => {
         const p = pos(node);
         const g = svgEl('g', { class: 'station', 'data-id': node.id }, L.nodes);
         const startColor = START_COLORS[node.id];
-        svgEl('circle', { cx: p.x, cy: p.y, r, fill: startColor || '#fff', class: 'station-bg' }, g);
+        if (node.type === 'tourist-site') svgEl('polygon', { points: NSLScenery.star(p.x, p.y, 23, 17.5), fill: NAVY }, g);
+        svgEl('circle', { cx: p.x, cy: p.y, r: STATION_R, fill: startColor || '#fff', class: startColor ? 'station-bg start' : 'station-bg' }, g);
         const hit = svgEl('circle', { cx: p.x, cy: p.y, r: 28, class: 'station-hit' }, g);
         hit.addEventListener('click', (e) => { e.stopPropagation(); if (this.onStation) this.onStation(node.id); });
-        if (node.type === 'tourist-site') {
-          const sun = svgEl('g', {}, g);
-          sun.innerHTML = sunPolys(p.x, p.y, r);
-        }
         const shape = this.nodeShape(node, p, startColor);
         if (shape) g.appendChild(shape);
       });
     }
 
     nodeShape(node, p, onColor) {
-      // start stations: coloured shape with a white outline, on a coloured disc
-      const fill = onColor ? onColor : 'none';
-      const stroke = onColor ? '#fff' : NAVY;
-      const common = { fill, stroke, 'stroke-width': onColor ? 3 : 2, 'stroke-linejoin': 'round', class: 'shape' };
-      const S = SHAPE;
+      // outlined shape: navy on white stations, white on the coloured start stations
+      const common = { fill: 'none', stroke: onColor ? '#fff' : NAVY, 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'shape' };
+      const ring = (n, r, dy) => Array.from({ length: n }, (_, i) => { const a = (Math.PI * 2 * i) / n - Math.PI / 2; return `${p.x + r * Math.cos(a)},${p.y + dy + r * Math.sin(a)}`; }).join(' ');
       switch (node.shape) {
-        case 'square': { const h = S * 0.7; return svgEl('rect', { ...common, x: p.x - h, y: p.y - h, width: h * 2, height: h * 2 }); }
-        case 'circle': return svgEl('circle', { ...common, cx: p.x, cy: p.y, r: S * 0.8 });
-        case 'triangle': return svgEl('polygon', { ...common, points: `${p.x},${p.y - S} ${p.x - S * 0.866},${p.y + S * 0.5} ${p.x + S * 0.866},${p.y + S * 0.5}` });
-        case 'pentagon': {
-          const pts = [];
-          for (let i = 0; i < 5; i++) { const a = (Math.PI * 2 * i) / 5 - Math.PI / 2; pts.push(`${p.x + S * Math.cos(a)},${p.y + S * Math.sin(a)}`); }
-          return svgEl('polygon', { ...common, points: pts.join(' ') });
-        }
+        case 'square': return svgEl('rect', { ...common, x: p.x - 6.5, y: p.y - 6.5, width: 13, height: 13 });
+        case 'circle': return svgEl('circle', { ...common, cx: p.x, cy: p.y, r: 7.2 });
+        case 'triangle': return svgEl('polygon', { ...common, points: ring(3, 9.4, 1.6) });
+        case 'pentagon': return svgEl('polygon', { ...common, points: ring(5, 8.8, .8) });
         case 'wild': {
-          const t = svgEl('text', { x: p.x, y: p.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 22, 'font-weight': 700, fill: onColor ? '#fff' : NAVY, class: 'wild-mark' });
+          const t = svgEl('text', { x: p.x, y: p.y + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 23, 'font-weight': 700, fill: NAVY, class: 'wild-mark' });
           t.textContent = '?';
           return t;
         }
@@ -307,21 +257,26 @@
       const { paths } = this.layers;
       paths.innerHTML = '';
       let pending = Promise.resolve();
+      const casings = svgEl('g', {}, paths), colours = svgEl('g', {}, paths);
 
       this.drawn.forEach(d => {
         const a = nodePos(d.from), b = nodePos(d.to);
-        const line = svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: d.color, class: 'track' }, paths);
+        const ends = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+        const casing = svgEl('line', { ...ends, class: 'track-casing' }, casings);
+        const line = svgEl('line', { ...ends, stroke: d.color, class: 'track' }, colours);
+        const both = [casing, line];
         if (d.id === animateId) {
           const len = Math.hypot(b.x - a.x, b.y - a.y);
-          line.setAttribute('stroke-dasharray', len);
-          line.setAttribute('stroke-dashoffset', len);
+          const reveal = (offset) => both.forEach(el => el.setAttribute('stroke-dashoffset', offset));
+          both.forEach(el => el.setAttribute('stroke-dasharray', len));
+          reveal(len);
           pending = new Promise(res => {
             const t0 = performance.now();
             const step = (t) => {
               const k = Math.min((t - t0) / 420, 1);
-              line.setAttribute('stroke-dashoffset', len * Math.pow(1 - k, 3));
+              reveal(len * Math.pow(1 - k, 3));
               if (k < 1) requestAnimationFrame(step);
-              else { line.removeAttribute('stroke-dasharray'); line.removeAttribute('stroke-dashoffset'); res(); }
+              else { both.forEach(el => { el.removeAttribute('stroke-dasharray'); el.removeAttribute('stroke-dashoffset'); }); res(); }
             };
             requestAnimationFrame(step);
           });
@@ -344,11 +299,11 @@
       layer.innerHTML = '';
       (ends || []).forEach(id => {
         const t = nodePos(id);
-        svgEl('circle', { cx: t.x, cy: t.y, r: 20, class: 'end-mark', stroke: this.line.color }, layer);
+        svgEl('circle', { cx: t.x, cy: t.y, r: 23, class: 'end-mark', stroke: this.line.color }, layer);
       });
       if (from != null) {
         const t = nodePos(from);
-        svgEl('circle', { cx: t.x, cy: t.y, r: 21, class: 'from-mark', stroke: this.line.color }, layer);
+        svgEl('circle', { cx: t.x, cy: t.y, r: 24, class: 'from-mark', stroke: this.line.color }, layer);
       }
     }
 
@@ -377,36 +332,13 @@
     renderPad() {
       const s = this.scores();
       this.totalEl.textContent = s.total;
-      this.root.querySelector('.sub').innerHTML = this.order.map((k, i) =>
-        `<span class="pencil ${i === this.lineIdx ? 'now' : i < this.lineIdx ? 'past' : ''}" style="--c:${LINES[k].color}" title="${LINES[k].label} line"></span>`).join('');
-
-      const rows = s.rows.map(r => {
-        const l = LINES[r.key];
-        const body = r.status === 'todo'
-          ? `<span class="eq muted">–</span>`
-          : `<span class="eq"><b>${r.max}</b><i>×</i><b>${r.zones}</b><i>+</i><b>${r.river}</b><i>=</i><b class="res">${r.score}</b></span>`;
-        return `<div class="pad-row ${r.status}" style="--c:${l.color}"><span class="dot"></span><span class="lname">${l.label}</span>${body}</div>`;
-      }).join('');
-
-      const hubPill = (n, mult) => `<span class="pill"><i>${n}-line</i><b>${s.hubs[n]}</b><i>×${mult}</i></span>`;
-      const k = this.tourist.length;
-      const track = TOURIST_SCORES.map((v, i) => {
-        const c = this.tourist[i];
-        const active = i === Math.min(k, TOURIST_SCORES.length - 1) && k < TOURIST_SCORES.length;
-        return `<svg viewBox="-25 -25 50 50" class="sun${c ? ' crossed' : ''}${active ? ' active' : ''}">${sunPolys(0, 0, 15.6)}<circle r="15.6" fill="${c || '#fff'}" stroke="${NAVY}" stroke-width="1.5"/><text y="1" text-anchor="middle" dominant-baseline="central" font-size="${v > 9 ? 14 : 16}" font-weight="700" fill="${c ? '#fff' : NAVY}">${v}</text></svg>`;
-      }).join('');
-
-      this.padEl.innerHTML = `
-        <div class="pad-legend"><span></span><span></span><span class="eq"><em>best zone</em><i></i><em>zones</em><i></i><em>river</em><i></i><em>line</em></span></div>
-        ${rows}
-        <div class="pad-row hubs"><span class="dot hub-dot"></span><span class="lname">Interchanges</span><span class="eq">${hubPill(2, 2)}${hubPill(3, 5)}${hubPill(4, 9)}<i>=</i><b class="res">${s.hubPts}</b></span></div>
-        <div class="pad-row tourist"><span class="dot sun-dot"></span><span class="lname">Tourist sites</span><span class="eq"><b class="res">${s.tourist}</b></span></div>
-        <div class="track-row">${track}</div>`;
+      this.padEl.innerHTML = NSLSheet.render(s, this.order.map(k => LINES[k].color), this.tourist, TOURIST_SCORES);
     }
 
     setWinner(on) {
       this.winner = on;
       this.root.classList.toggle('winner', on);
+      this.nameEl.textContent = on ? `${this.title} 👑` : this.title;
     }
   }
 

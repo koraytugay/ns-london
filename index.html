@@ -17,23 +17,26 @@
 
     <main class="arena">
       <section class="panel" id="humanPanel"></section>
-    <section class="deck-bar" id="deckBar">
-      <div class="info">
-        <div class="badge" id="roundLabel"></div>
-        <div class="matchup" id="matchup"></div>
-        <div class="pips-wrap"><div class="pips" id="pips"></div><span id="pipsLabel"></span></div>
-        <div class="left" id="cardsLeft"></div>
-      </div>
-      <div class="cards">
+      <section class="deck-bar" id="deckBar">
+        <div class="info">
+          <div class="badge" id="roundLabel"></div>
+          <div class="matchup" id="matchup"></div>
+          <div class="pips-wrap"><span id="pipsLabel"></span><div class="pips" id="pips"></div></div>
+        </div>
         <div id="current" class="current"></div>
-        <div id="history" class="history" aria-label="Cards already played this line"></div>
-      </div>
-      <div class="action">
-        <p id="status" class="status"></p>
-        <button id="mainBtn" class="main-btn" type="button"></button>
-        <p class="hint">Space / Enter works too</p>
-      </div>
-    </section>
+        <div class="action">
+          <p id="status" class="status"></p>
+          <button id="mainBtn" class="main-btn" type="button"></button>
+        </div>
+        <div class="tray">
+          <h3>Revealed this line</h3>
+          <div id="history" class="history"></div>
+        </div>
+        <div class="tray">
+          <h3>Still in the deck <span id="cardsLeft"></span></h3>
+          <div id="remaining" class="remaining"></div>
+        </div>
+      </section>
       <section class="panel" id="cpuPanel"></section>
     </main>
 
@@ -47,6 +50,8 @@
   <script src="app.js"></script>
   <script src="ai.js"></script>
   <script src="art.js"></script>
+  <script src="scenery.js"></script>
+  <script src="sheet.js"></script>
   <script src="board.js"></script>
   <script src="main.js"></script>
 </body>
