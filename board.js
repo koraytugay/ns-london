@@ -124,11 +124,21 @@
       return getLegalMoves(anchors, this.cur.visitedNodesIds, this.cur.pathsTaken, this.blockedSet(), card, ALLOWED_PATHS, NODE_MAP);
     }
 
-    // The computer's brain (see app.js). Returns a path id or null.
-    computeMove(card, remainingShapes, isBranch) {
-      const next = takeTurn(this.cur, card, ALLOWED_PATHS, NODES, isBranch, 8, remainingShapes,
-        this.blockedSet(), this.globalVisited, this.futureStarts());
-      return next.pathsTaken.length > this.cur.pathsTaken.length ? next.pathsTaken[next.pathsTaken.length - 1] : null;
+    // What the search in ai.js is allowed to know. "unseen" is sorted, so the deck order cannot leak.
+    aiInput(card, isBranch, undrawn, pink) {
+      return {
+        card, isBranch, pink,
+        unseen: undrawn.map(c => ({ s: c.shape, pink: c.bg === 'pink-bg' ? 1 : 0 }))
+          .sort((a, b) => a.s.localeCompare(b.s) || a.pink - b.pink),
+        drawn: [...this.globalPaths],
+        visited: [...this.globalVisited],
+        line: [...this.cur.visitedNodesIds],
+        ends: [...this.cur.edgeNodesIds],
+        lineDrawn: [...this.cur.pathsTaken],
+        tourist: Math.min(this.tourist.length, TOURIST_SCORES.length - 1),
+        done: this.results.reduce((sum, r) => sum + r.score, 0),
+        nextStarts: this.futureStarts(),
+      };
     }
 
     // Draw a route on this board. Resolves when the animation has finished.

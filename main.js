@@ -83,14 +83,29 @@
       human.setMarks(isBranch ? [] : human.cur.edgeNodesIds, null);
     }
     render(true);
-    cpuTurn = playComputer(card, isBranch, deck.slice(drawn).map(c => c.shape));
+    cpuTurn = playComputer(cpu.aiInput(card.shape, isBranch, deck.slice(drawn), pink), isBranch);
   }
 
   // The computer draws as soon as the card is revealed, while you are still choosing.
-  async function playComputer(card, branch, remaining) {
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 40)));
-    const move = cpu.computeMove(card.shape, remaining, branch);
+  async function playComputer(input, branch) {
+    const move = await think(input);
     if (move) await cpu.commit(move, branch);
+  }
+
+  // The search runs in a worker so the page stays responsive.
+  // If the worker can't run, think briefly on the page instead.
+  let worker = null, asked = 0;
+  try { worker = new Worker('ai-worker.js'); } catch (e) { console.warn('AI worker unavailable', e); }
+
+  function think(input) {
+    const here = () => new Promise(r => setTimeout(() => r(window.NSLAI.choose(input, 150)), 40));
+    if (!worker) return here();
+    const id = ++asked;
+    return new Promise(resolve => {
+      worker.onmessage = (e) => { if (e.data.id === id) resolve(e.data.move); };
+      worker.onerror = (e) => { console.warn('AI worker failed', e.message); worker = null; resolve(here()); };
+      worker.postMessage({ id, input });
+    });
   }
 
   function warn(msg) { warnMsg = msg || ''; render(); }

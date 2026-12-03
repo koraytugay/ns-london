@@ -1,6 +1,8 @@
 # Extreme AI: notes and plan
 
-Written 2026-12-03, against commit `9856b77`. Nothing described here is implemented yet.
+Written 2026-12-03, against commit `9856b77`.
+
+**Update:** the game now plays with a version of the Appendix A prototype (`ai.js`, run by `ai-worker.js`, 2.8 s per move, input from `Board.aiInput`). The old AI described under "Findings" has been removed (`app.js` now holds only move rules), so Appendix A's `honest` mode and Appendix B's `ai` mode only run against commit `9856b77`. There are no committed tests or benchmark scripts yet, and the phases below are still open.
 
 ## Prompt for the next session
 
